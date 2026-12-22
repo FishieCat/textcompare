@@ -27,14 +27,20 @@
       margin: 0;
       padding: 0;
       height: 100%;
-      overflow-y: auto;
-      overflow-x: hidden;
+      /* The page itself never scrolls; the editor does */
+      overflow: hidden;
       font-family: sans-serif;
       transition: background 0.2s, color 0.2s;
       /* Don't set background-color or color here! Let the JS do it */
     }
 
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
     #header {
+      flex: none;
       background: inherit;
       padding: 0.5em 1em;
       display: flex;
@@ -59,8 +65,9 @@
     }
 
     #container {
-      height: calc(100vh - 2.5em);
-      min-height: 80%;
+      /* Take all space below the header */
+      flex: 1;
+      min-height: 0;
       /* Monaco will fill this, but you can force its background too if needed */
     }
 
@@ -119,12 +126,11 @@
         automaticLayout: true,
         theme: dark ? "vs-dark" : "vs",
         renderSideBySide: true,
+        // Never fall back to the above/below view in narrow windows
+        useInlineViewWhenSpaceIsLimited: false,
         readOnly: false,
         scrollBeyondLastLine: false,
-        originalEditable: true,
-        scrollbar: {
-          alwaysConsumeMouseWheel: false
-        }
+        originalEditable: true
       });
 
       diffEditor.setModel({
@@ -143,9 +149,6 @@
         horizontalScrolling: false,
         scrollBeyondLastColumn: 0,
       });
-
-			// don't switch to top/bottom
-			diffEditor.updateOptions({ renderSideBySide: true });
 
       // Theme initialization
       setTheme(dark);
@@ -169,25 +172,11 @@
 
       originalModel.onDidChangeContent(() => {
         saveLeftDebounced();
-        updateEditorHeight();
       });
 
       modifiedModel.onDidChangeContent(() => {
         saveRightDebounced();
-        updateEditorHeight();
       });
-      // Ensure editor height expands with content
-      function updateEditorHeight() {
-        const originalHeight = Math.max(originalModel.getLineCount() * 20, 300);
-        const modifiedHeight = Math.max(modifiedModel.getLineCount() * 20, 300);
-        const height = Math.max(originalHeight, modifiedHeight) + 100;
-        container.style.height = `${height}px`;
-        diffEditor.layout();
-      }
-
-      originalModel.onDidChangeContent(updateEditorHeight);
-      modifiedModel.onDidChangeContent(updateEditorHeight);
-      updateEditorHeight();
 
       document.getElementById("clearBtn").onclick = function () {
         originalModel.setValue("");
